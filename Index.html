@@ -10,7 +10,11 @@ button{font:inherit;padding:14px 22px;border-radius:12px;border:0;margin:4px}
 <div id="n">0</div>
 <p id="s">Handy vor dich stellen. Schultern und Hände müssen im Bild sein. Starte mit gestreckten Armen.</p>
 <button id="go">Kamera starten</button><button id="r">Zurücksetzen</button><br>
+<p><button id="neu">Duell erstellen</button><input id="code" placeholder="Code vom Freund" inputmode="numeric" size="14" style="font:inherit;padding:12px"><button id="bei">Beitreten</button></p>
+<h2 id="info"></h2>
 <canvas id="c"></canvas>
+<div id="geg" hidden><h2>Gegner: <span id="gn">0</span></h2><video id="o" playsinline autoplay muted style="width:100%;max-width:640px;border-radius:12px"></video></div>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <video id="v" playsinline muted hidden></video>
 <script type="module">
 const $=id=>document.getElementById(id),v=$("v"),c=$("c"),g=c.getContext("2d");
@@ -45,6 +49,7 @@ function loop(){
  requestAnimationFrame(loop);
 }
 function count(p){
+ if(duell&&!laeuft)return;
  const [a,b,l,r]=[11,12,15,16].map(k=>p[k]);
  if([a,b,l,r].some(q=>q.visibility<.5)){ready=down=false;$("s").textContent="Schultern und Hände müssen im Bild sein.";return}
  const breite=Math.hypot((a.x-b.x)*c.width,(a.y-b.y)*c.height);
@@ -53,4 +58,40 @@ function count(p){
  if(q>1.25){if(down){n++;$("n").textContent=n;down=false}ready=true;$("s").textContent="Runter!"}
  else if(q<.95&&ready){down=true;$("s").textContent="Hoch!"}
 }
+
+let duell=false,laeuft=false,peer,conn,uhr,gegner=0;
+const info=t=>$("info").textContent=t,PRE="pushup-duell-";
+function kamera(){if(model&&v.srcObject)return true;info("Starte zuerst die Kamera und warte, bis du dich siehst.");return false}
+function video(call){call.on("stream",st=>{$("geg").hidden=false;$("o").srcObject=st;$("o").play()})}
+function verbinde(k){
+ conn=k;duell=true;
+ k.on("data",d=>{if(d==="start")runde();else if(Number.isInteger(d)){gegner=d;$("gn").textContent=d}});
+ k.on("close",()=>{clearInterval(uhr);laeuft=false;info("Gegner ist weg. Lade die Seite neu.")});
+}
+function runde(){
+ clearInterval(uhr);$("r").click();gegner=0;$("gn").textContent=0;laeuft=false;
+ const start=Date.now()+5000,ende=start+60000;
+ uhr=setInterval(()=>{
+  const t=Date.now();
+  if(t<start)info("Mach dich bereit: "+Math.ceil((start-t)/1000));
+  else if(t<ende){laeuft=true;info("Los! "+Math.ceil((ende-t)/1000)+" s");conn.send(n)}
+  else{laeuft=false;conn.send(n);clearInterval(uhr);setTimeout(()=>info(n>gegner?"Du gewinnst! 🏆":n<gegner?"Gegner gewinnt.":"Unentschieden!"),1500)}
+ },200);
+}
+$("neu").onclick=()=>{
+ if(!kamera()||peer)return;
+ const code=String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);
+ peer=new Peer(PRE+code);
+ peer.on("open",()=>info("Dein Code: "+code));
+ peer.on("connection",k=>{if(conn)return k.close();verbinde(k);k.on("open",()=>{k.send("start");runde()})});
+ peer.on("call",call=>{if(!conn||call.peer!==conn.peer)return call.close();call.answer(v.srcObject);video(call)});
+ peer.on("error",e=>info("Fehler: "+e.type));
+};
+$("bei").onclick=()=>{
+ if(!kamera()||peer)return;
+ const id=PRE+$("code").value.trim();info("Verbinde …");
+ peer=new Peer();
+ peer.on("open",()=>{const k=peer.connect(id);verbinde(k);k.on("open",()=>video(peer.call(id,v.srcObject)))});
+ peer.on("error",e=>{info("Fehler: "+e.type+". Code prüfen und Seite neu laden.")});
+};
 </script></body></html>
