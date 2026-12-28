@@ -7,6 +7,9 @@ canvas{width:100%;max-width:640px;border-radius:12px;background:#222}
 #n{font-size:80px;font-weight:800;color:#ff7a3d}
 button{font:inherit;padding:14px 22px;border-radius:12px;border:0;margin:4px}
 </style></head><body>
+<div id="bar" style="position:sticky;top:0;background:#1e2023;border-radius:12px;padding:10px;z-index:1">
+<div style="display:flex;justify-content:space-between;align-items:center;font-weight:800"><span style="color:#3d6">DU</span><span id="zeit" style="font-size:32px">1:00</span><span style="color:#f44">GEGNER</span></div>
+<div style="display:flex;align-items:center;gap:10px;font-size:36px;font-weight:800"><span id="ich" style="color:#3d6">0</span><div style="flex:1;height:14px;background:#f44;border-radius:7px;overflow:hidden"><div id="gruen" style="width:50%;height:100%;background:#3d6;border-right:3px solid #fff;transition:width .3s"></div></div><span id="er" style="color:#f44">0</span></div></div>
 <div id="n">0</div>
 <p id="s">Handy vor dich stellen. Schultern und Hände müssen im Bild sein. Starte mit gestreckten Armen.</p>
 <button id="go">Kamera starten</button><button id="r">Zurücksetzen</button><br>
@@ -68,11 +71,17 @@ function verbinde(k){
  k.on("data",d=>{if(d==="start")runde();else if(Number.isInteger(d)){gegner=d;$("gn").textContent=d}});
  k.on("close",()=>{clearInterval(uhr);laeuft=false;info("Gegner ist weg. Lade die Seite neu.")});
 }
+function leiste(){
+ $("ich").textContent=n;$("er").textContent=gegner;
+ $("gruen").style.width=(n+gegner?Math.min(95,Math.max(5,100*n/(n+gegner))):50)+"%";
+}
+setInterval(leiste,200);
 function runde(){
  clearInterval(uhr);$("r").click();gegner=0;$("gn").textContent=0;laeuft=false;
  const start=Date.now()+5000,ende=start+60000;
  uhr=setInterval(()=>{
   const t=Date.now();
+  $("zeit").textContent="0:"+String(Math.max(0,Math.min(59,Math.ceil((ende-t)/1000)))).padStart(2,"0");if(t<start)$("zeit").textContent="1:00";
   if(t<start)info("Mach dich bereit: "+Math.ceil((start-t)/1000));
   else if(t<ende){laeuft=true;info("Los! "+Math.ceil((ende-t)/1000)+" s");conn.send(n)}
   else{laeuft=false;conn.send(n);clearInterval(uhr);setTimeout(()=>info(n>gegner?"Du gewinnst! 🏆":n<gegner?"Gegner gewinnt.":"Unentschieden!"),1500)}
