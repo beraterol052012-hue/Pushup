@@ -8,7 +8,7 @@ canvas{width:100%;max-width:640px;border-radius:12px;background:#222}
 button{font:inherit;padding:14px 22px;border-radius:12px;border:0;margin:4px}
 </style></head><body>
 <div id="n">0</div>
-<p id="s">Handy seitlich aufstellen, sodass dein ganzer Körper zu sehen ist.</p>
+<p id="s">Handy vor dich stellen. Schultern und Hände müssen im Bild sein. Starte mit gestreckten Armen.</p>
 <button id="go">Kamera starten</button><button id="r">Zurücksetzen</button><br>
 <canvas id="c"></canvas>
 <video id="v" playsinline muted hidden></video>
@@ -45,12 +45,12 @@ function loop(){
  requestAnimationFrame(loop);
 }
 function count(p){
- const left=p[11].visibility+p[13].visibility+p[15].visibility>p[12].visibility+p[14].visibility+p[16].visibility;
- const [s,e,w,h]=(left?[11,13,15,23]:[12,14,16,24]).map(i=>p[i]);
- const flat=Math.abs((h.x-s.x)*c.width)>Math.abs((h.y-s.y)*c.height);
- if([s,e,w,h].some(q=>q.visibility<.5)||!flat){ready=down=false;$("s").textContent="Geh in die Liegestütz-Position, seitlich zur Kamera.";return}
- const a=angle(s,e,w);
- if(a>155){if(down){n++;$("n").textContent=n;down=false}ready=true;$("s").textContent="Runter!"}
- else if(a<90&&ready){down=true;$("s").textContent="Hoch!"}
+ const [a,b,l,r]=[11,12,15,16].map(k=>p[k]);
+ if([a,b,l,r].some(q=>q.visibility<.5)){ready=down=false;$("s").textContent="Schultern und Hände müssen im Bild sein.";return}
+ const breite=Math.hypot((a.x-b.x)*c.width,(a.y-b.y)*c.height);
+ const hoehe=((l.y+r.y)-(a.y+b.y))/2*c.height;
+ const q=hoehe/breite;
+ if(q>1.25){if(down){n++;$("n").textContent=n;down=false}ready=true;$("s").textContent="Runter!"}
+ else if(q<.95&&ready){down=true;$("s").textContent="Hoch!"}
 }
 </script></body></html>
