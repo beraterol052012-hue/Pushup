@@ -7,16 +7,24 @@ canvas{width:100%;max-width:640px;border-radius:12px;background:#222}
 #n{font-size:80px;font-weight:800;color:#ff7a3d}
 button{font:inherit;padding:14px 22px;border-radius:12px;border:0;margin:4px}
 </style></head><body>
+<div id="home" hidden>
+<p style="text-align:right;margin:0"><button id="zahn">⚙️</button></p>
+<div id="set" hidden><input id="nn" maxlength="16" style="font:inherit;padding:12px"><button id="ok">Name speichern</button><button id="ab">Abmelden</button></div>
+<h1 id="wer"></h1><h2 id="rang" style="color:#ff7a3d"></h2><p id="pkt"></p>
+<p><button id="such">🌍 Gegner suchen</button></p><p><button id="freund">👥 Mit Freund spielen</button></p><p><button id="train">💪 Training</button></p>
+</div>
+<div id="spiel" hidden><p style="text-align:left;margin:0"><button onclick="location.reload()">← Start</button></p>
 <div id="bar" style="position:sticky;top:0;background:#1e2023;border-radius:12px;padding:10px;z-index:1">
 <div style="display:flex;justify-content:space-between;align-items:center;font-weight:800"><span style="color:#3d6">DU</span><span id="zeit" style="font-size:32px">1:00</span><span style="color:#f44">GEGNER</span></div>
 <div style="display:flex;align-items:center;gap:10px;font-size:36px;font-weight:800"><span id="ich" style="color:#3d6">0</span><div style="flex:1;height:14px;background:#f44;border-radius:7px;overflow:hidden"><div id="gruen" style="width:50%;height:100%;background:#3d6;border-right:3px solid #fff;transition:width .3s"></div></div><span id="er" style="color:#f44">0</span></div></div>
 <div id="n">0</div>
 <p id="s">Handy vor dich stellen. Schultern und Hände müssen im Bild sein. Starte mit gestreckten Armen.</p>
 <button id="go">Kamera starten</button><button id="r">Zurücksetzen</button><br>
-<p><button id="neu">Duell erstellen</button><input id="code" placeholder="Code vom Freund" inputmode="numeric" size="14" style="font:inherit;padding:12px"><button id="bei">Beitreten</button></p>
+<p id="fr"><button id="neu">Duell erstellen</button><input id="code" placeholder="Code vom Freund" inputmode="numeric" size="14" style="font:inherit;padding:12px"><button id="bei">Beitreten</button></p>
 <h2 id="info"></h2>
 <canvas id="c"></canvas>
 <div id="geg" hidden><h2>Gegner: <span id="gn">0</span></h2><video id="o" playsinline autoplay muted style="width:100%;max-width:640px;border-radius:12px"></video></div>
+<p><button id="los" hidden>Suche starten</button></p></div>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <video id="v" playsinline muted hidden></video>
 <script type="module">
@@ -94,7 +102,7 @@ function runde(){
   $("zeit").textContent="0:"+String(Math.max(0,Math.min(59,Math.ceil((ende-t)/1000)))).padStart(2,"0");if(t<start)$("zeit").textContent="1:00";
   if(t<start)info("Mach dich bereit: "+Math.ceil((start-t)/1000));
   else if(t<ende){laeuft=true;info("Los! "+Math.ceil((ende-t)/1000)+" s");conn.send(n)}
-  else{laeuft=false;conn.send(n);clearInterval(uhr);setTimeout(()=>info(n>gegner?"Du gewinnst! 🏆":n<gegner?"Gegner gewinnt.":"Unentschieden!"),1500)}
+  else{laeuft=false;conn.send(n);clearInterval(uhr);setTimeout(()=>{if(n>gegner){lege("punkte",punkte()+20);info("Du gewinnst! +20 Punkte 🏆")}else info(n<gegner?"Gegner gewinnt.":"Unentschieden!")},1500)}
  },200);
 }
 $("neu").onclick=()=>{
@@ -113,4 +121,45 @@ $("bei").onclick=()=>{
  peer.on("open",()=>{const k=peer.connect(id);verbinde(k);k.on("open",()=>video(peer.call(id,v.srcObject)))});
  peer.on("error",e=>{info("Fehler: "+e.type+". Code prüfen und Seite neu laden.")});
 };
+
+const lies=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const lege=(k,w)=>{try{localStorage.setItem(k,w)}catch(e){}};
+const punkte=()=>+lies("punkte")||0;
+const RANG=["Bronze 1","Bronze 2","Bronze 3","Silber 1","Silber 2","Silber 3","Gold 1","Gold 2","Gold 3"];
+function start(){
+ const name=lies("name");$("home").hidden=false;
+ $("set").hidden=!!name;$("wer").textContent=name?"Hallo "+name:"Gib deinen Namen ein";
+ $("nn").value=name||"";$("rang").textContent=RANG[Math.min(8,Math.floor(punkte()/100))];$("pkt").textContent=punkte()+" Punkte";
+}
+$("zahn").onclick=()=>$("set").hidden=!$("set").hidden;
+$("ok").onclick=()=>{const w=$("nn").value.trim();if(w){lege("name",w);start()}};
+let sicher=false;
+$("ab").onclick=()=>{if(!sicher){sicher=true;$("ab").textContent="Wirklich? Punkte werden gelöscht";return}try{localStorage.removeItem("name");localStorage.removeItem("punkte")}catch(e){}location.reload()};
+function spiele(art){
+ if(!lies("name"))return;$("home").hidden=true;$("spiel").hidden=false;
+ $("fr").hidden=art!=="freund";$("bar").hidden=art==="train";$("los").hidden=art!=="such";
+}
+$("train").onclick=()=>spiele("train");$("freund").onclick=()=>spiele("freund");$("such").onclick=()=>spiele("such");
+// Gegnersuche: nur Punkte, nie Video
+function suche(nr){
+ if(nr>5){peer=null;$("los").disabled=false;return info("Gerade ist alles voll. Versuch es gleich nochmal.")}
+ const platz=PRE+"global-"+nr;let ok=false;
+ const weiter=()=>{peer.destroy();suche(nr+1)};
+ info("Suche Gegner …");peer=new Peer();
+ peer.on("open",()=>{
+  const k=peer.connect(platz);
+  k.on("data",d=>{if(d==="start"&&!ok){ok=true;verbinde(k);runde()}});
+  k.on("close",()=>{if(!ok)weiter()});
+ });
+ peer.on("error",e=>{
+  if(e.type!=="peer-unavailable")return info("Fehler: "+e.type);
+  peer.destroy();peer=new Peer(platz);
+  peer.on("connection",k=>k.on("open",()=>{if(conn)return k.close();verbinde(k);k.send("start");runde()}));
+  peer.on("call",x=>x.close());
+  peer.on("error",()=>weiter());
+  info("Warte auf einen Gegner …");
+ });
+}
+$("los").onclick=()=>{if(!kamera()||peer)return;$("los").disabled=true;suche(1)};
+start();
 </script></body></html>
