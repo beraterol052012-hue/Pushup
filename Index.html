@@ -51,15 +51,25 @@ function loop(){
  }else{ready=down=false;$("s").textContent="Ich sehe dich nicht."}
  requestAnimationFrame(loop);
 }
+let oben=null,treffer=0;
 function count(p){
- if(duell&&!laeuft)return;
- const [a,b,l,r]=[11,12,15,16].map(k=>p[k]);
- if([a,b,l,r].some(q=>q.visibility<.5)){ready=down=false;$("s").textContent="Schultern und Hände müssen im Bild sein.";return}
- const breite=Math.hypot((a.x-b.x)*c.width,(a.y-b.y)*c.height);
- const hoehe=((l.y+r.y)-(a.y+b.y))/2*c.height;
- const q=hoehe/breite;
- if(q>1.25){if(down){n++;$("n").textContent=n;down=false}ready=true;$("s").textContent="Runter!"}
- else if(q<.95&&ready){down=true;$("s").textContent="Hoch!"}
+ if(duell&&!laeuft){ready=down=false;return}
+ const sag=t=>$("s").textContent=t,neu=t=>{ready=down=false;treffer=0;sag(t)};
+ const [a,b,l,r,h,k]=[11,12,15,16,23,24].map(i=>({x:p[i].x*c.width,y:p[i].y*c.height,v:p[i].visibility}));
+ if([a,b,l,r].some(q=>q.v<.6))return neu("Schultern und Hände müssen im Bild sein.");
+ const breite=Math.hypot(a.x-b.x,a.y-b.y),sy=(a.y+b.y)/2;
+ if(((h.y+k.y)/2-sy)/breite>1)return neu("Nicht aufrecht! Geh in die Liegestütz-Position.");
+ const q=((l.y+r.y)/2-sy)/breite;
+ if(ready&&(Math.hypot(l.x-oben.l.x,l.y-oben.l.y)>oben.w*.35||Math.hypot(r.x-oben.r.x,r.y-oben.r.y)>oben.w*.35))return neu("Hände auf dem Boden lassen!");
+ if(!ready||down){
+  if(q>1.15){
+   if(++treffer<4)return;
+   if(down&&performance.now()-oben.t>600){n++;$("n").textContent=n}
+   oben={l,r,q,sy,w:breite,t:performance.now()};ready=true;down=false;treffer=0;sag("Runter!");
+  }else{treffer=0;if(!ready)sag("Arme strecken, Hände auf den Boden.")}
+ }else if(q<oben.q*.65&&sy-oben.sy>oben.w*.35){
+  if(++treffer>=3){down=true;treffer=0;sag("Hoch!")}
+ }else treffer=0;
 }
 
 let duell=false,laeuft=false,peer,conn,uhr,gegner=0;
