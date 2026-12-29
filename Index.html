@@ -73,13 +73,38 @@ function angle(a,b,d){
  let x=Math.abs(Math.atan2((d.y-b.y)*h,(d.x-b.x)*w)-Math.atan2((a.y-b.y)*h,(a.x-b.x)*w))*180/Math.PI;
  return x>180?360-x:x;
 }
+let glatt=null,blitz=0;
+function maennchen(p){
+ glatt=p.map((q,i)=>{const o=glatt?glatt[i]:q;return{x:o.x+(q.x-o.x)*.55,y:o.y+(q.y-o.y)*.55,v:q.visibility}});
+ const W=c.width,H=c.height,d=W/100,P=i=>[glatt[i].x*W,glatt[i].y*H],da=i=>glatt[i].v>.5;
+ const farbe=performance.now()<blitz?"#fff":down?"#ffd21f":ready?"#2dffb0":"#ff4fd8";
+ g.save();g.lineCap="round";g.shadowColor=farbe;
+ for(const[a,b]of lines){
+  if(!da(a)||!da(b))continue;
+  for(const[dicke,f]of[[d*2.6,farbe],[d*.8,"#fff"]]){g.shadowBlur=d*4;g.strokeStyle=f;g.lineWidth=dicke;g.beginPath();g.moveTo(...P(a));g.lineTo(...P(b));g.stroke()}
+ }
+ for(const i of[11,12,13,14,15,16,23,24,25,26,27,28]){
+  if(!da(i))continue;
+  g.fillStyle="#111";g.strokeStyle=farbe;g.lineWidth=d*.8;g.beginPath();g.arc(...P(i),d*(i>14&&i<17?2.4:1.6),0,7);g.fill();g.stroke();
+ }
+ if(da(0)&&da(11)&&da(12)){
+  const r=Math.hypot(P(11)[0]-P(12)[0],P(11)[1]-P(12)[1])*.33;
+  g.strokeStyle=farbe;g.lineWidth=d;g.beginPath();g.arc(...P(0),r,0,7);g.stroke();
+ }
+ g.shadowBlur=0;
+ if(ready&&oben&&da(11)&&da(12)){
+  const t=Math.min(1,Math.max(0,((P(11)[1]+P(12)[1])/2-oben.sy)/(oben.w*.35)));
+  g.fillStyle="#0008";g.fillRect(W-d*7,H*.2,d*4,H*.6);
+  g.fillStyle=t>=1?"#2dffb0":"#ff8a1f";g.fillRect(W-d*7,H*.2+H*.6*(1-t),d*4,H*.6*t);
+ }
+ g.restore();
+}
 function loop(){
  if(c.width!==v.videoWidth){c.width=v.videoWidth;c.height=v.videoHeight}
  g.drawImage(v,0,0);
  const p=model.detectForVideo(v,performance.now()).landmarks[0];
  if(p){
-  g.strokeStyle="#3f6";g.lineWidth=5;
-  for(const[a,b]of lines){if(p[a].visibility<.5||p[b].visibility<.5)continue;g.beginPath();g.moveTo(p[a].x*c.width,p[a].y*c.height);g.lineTo(p[b].x*c.width,p[b].y*c.height);g.stroke()}
+  maennchen(p);
   count(p);
  }else{ready=down=false;$("s").textContent="Ich sehe dich nicht."}
  requestAnimationFrame(loop);
@@ -165,6 +190,7 @@ let sicher=false;
 $("ab").onclick=()=>{if(!sicher){sicher=true;$("ab").textContent="Wirklich? Punkte werden gelöscht";return}try{localStorage.removeItem("name");localStorage.removeItem("punkte")}catch(e){}location.reload()};
 let ton;
 function feier(){
+ blitz=performance.now()+300;
  const e=$("plus");e.className="";void e.offsetWidth;e.className="an";
  if(n>(+lies("rekord")||0))lege("rekord",n);
  try{const o=ton.createOscillator(),g=ton.createGain();o.frequency.value=880;g.gain.value=.2;o.connect(g).connect(ton.destination);o.start();o.stop(ton.currentTime+.12)}catch(x){}
