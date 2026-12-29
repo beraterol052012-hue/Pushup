@@ -19,11 +19,22 @@ input{border-radius:12px;border:1px solid #555;background:#15161a;color:#fff;mar
 #plus{position:fixed;top:40%;left:0;right:0;font-size:110px;font-weight:900;color:#ffb01f;pointer-events:none;opacity:0}
 #plus.an{animation:p .7s}
 @keyframes p{0%{opacity:1;transform:scale(.5)}100%{opacity:0;transform:translateY(-90px) scale(1.3)}}
+#titel{font-size:38px;font-weight:900;font-style:italic;margin:0 0 14px;background:linear-gradient(90deg,#ffd21f,#ff5a1f,#ff2d78);-webkit-background-clip:text;background-clip:text;color:transparent}
+#karte{background:linear-gradient(135deg,#7b2cff,#ff2d78 55%,#ff8a1f);border:0;box-shadow:0 10px 30px #ff2d7855}
+#orden{width:110px;height:120px;margin:0 auto 8px;display:flex;align-items:center;justify-content:center;font-size:54px;clip-path:polygon(50% 0,100% 18%,92% 75%,50% 100%,8% 75%,0 18%);animation:s 2.5s ease-in-out infinite}
+@keyframes s{50%{transform:translateY(-8px)}}
+#rang{color:#fff!important;margin:4px}
+#xp{background:#0005}#xp div{background:#fff}
+#stat{display:flex;gap:8px}#stat span{flex:1;background:#0004;border-radius:14px;padding:10px;font-size:13px}#stat b{display:block;font-size:26px}
+#freund{background:linear-gradient(90deg,#2a7bff,#18d6c4)}
+#train{background:linear-gradient(90deg,#16b864,#a4e22b);color:#111}
+#such{animation:g 1.8s ease-in-out infinite}
+@keyframes g{50%{box-shadow:0 0 26px #ff8a1f}}
 </style></head><body>
 <div id="home" hidden>
 <p style="text-align:right;margin:0"><button id="zahn">⚙️</button></p>
 <div id="set" hidden><input id="nn" maxlength="16" style="font:inherit;padding:12px"><button id="ok">Name speichern</button><button id="ab">Abmelden</button></div>
-<div id="karte"><h1 id="wer"></h1><h2 id="rang" style="color:#ff7a3d"></h2><div id="xp"><div></div></div><p id="pkt"></p><p id="stat"></p></div>
+<div id="titel">PUSH-UP ARENA 🔥</div><div id="karte"><div id="orden">💪</div><h1 id="wer"></h1><h2 id="rang" style="color:#ff7a3d"></h2><div id="xp"><div></div></div><p id="pkt"></p><p id="stat"></p></div>
 <p><button id="such">🌍 Gegner suchen</button></p><p><button id="freund">👥 Mit Freund spielen</button></p><p><button id="train">💪 Training</button></p>
 </div>
 <div id="plus">+1</div>
@@ -145,7 +156,8 @@ function start(){
  $("set").hidden=!!name;$("wer").textContent=name?"Hallo "+name:"Gib deinen Namen ein";
  $("nn").value=name||"";$("rang").textContent=RANG[Math.min(8,Math.floor(punkte()/100))];const p=punkte();$("pkt").textContent=p+" Punkte"+(p<800?" · noch "+(100-p%100)+" bis zum nächsten Rang":"");
  $("xp").firstChild.style.width=(p<800?p%100:100)+"%";
- $("stat").textContent="🏆 "+p/20+" Siege · 💪 Rekord: "+(+lies("rekord")||0);
+ $("stat").innerHTML="<span><b>"+p/20+"</b>🏆 Siege</span><span><b>"+(+lies("rekord")||0)+"</b>💪 Rekord</span>";
+ $("orden").style.background=["#b5733a","#b8c2d0","#ffc21f"][Math.min(2,Math.floor(p/300))];
 }
 $("zahn").onclick=()=>$("set").hidden=!$("set").hidden;
 $("ok").onclick=()=>{const w=$("nn").value.trim();if(w){lege("name",w);start()}};
