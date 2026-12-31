@@ -42,7 +42,7 @@ input{border-radius:12px;border:1px solid #555;background:#15161a;color:#fff;mar
 <div id="bar" style="position:sticky;top:0;background:#1e2023;border-radius:12px;padding:10px;z-index:1">
 <div style="display:flex;justify-content:space-between;align-items:center;font-weight:800"><span style="color:#3d6">DU</span><span id="zeit" style="font-size:32px">1:00</span><span style="color:#f44">GEGNER</span></div>
 <div style="display:flex;align-items:center;gap:10px;font-size:36px;font-weight:800"><span id="ich" style="color:#3d6">0</span><div style="flex:1;height:14px;background:#f44;border-radius:7px;overflow:hidden"><div id="gruen" style="width:50%;height:100%;background:#3d6;border-right:3px solid #fff;transition:width .3s"></div></div><span id="er" style="color:#f44">0</span></div></div>
-<div id="n">0</div>
+<div id="n">0</div><p id="mod" style="font-weight:700;color:#ffd21f;margin:0">Knie: 0 · Normal: 0</p>
 <p id="s">Handy vor dich stellen. Schultern und Hände müssen im Bild sein. Starte mit gestreckten Armen.</p>
 <button id="go">Kamera starten</button><button id="r">Zurücksetzen</button><br>
 <p id="fr"><button id="neu">Duell erstellen</button><input id="code" placeholder="Code vom Freund" inputmode="numeric" size="14" style="font:inherit;padding:12px"><button id="bei">Beitreten</button></p>
@@ -109,7 +109,7 @@ function loop(){
  }else{ready=down=false;$("s").textContent="Ich sehe dich nicht."}
  requestAnimationFrame(loop);
 }
-let oben=null,treffer=0;
+let oben=null,treffer=0,modus="Normal",kn=0,nor=0;
 function count(p){
  if(duell&&!laeuft){ready=down=false;return}
  const sag=t=>$("s").textContent=t,neu=t=>{ready=down=false;treffer=0;sag(t)};
@@ -118,11 +118,13 @@ function count(p){
  const breite=Math.hypot(a.x-b.x,a.y-b.y),sy=(a.y+b.y)/2;
  if(((h.y+k.y)/2-sy)/breite>1)return neu("Nicht aufrecht! Geh in die Liegestütz-Position.");
  const q=((l.y+r.y)/2-sy)/breite;
+ const kniend=p[25].visibility>.5&&p[26].visibility>.5&&Math.abs(p[25].y-p[23].y)<.08&&Math.abs(p[26].y-p[24].y)<.08;
+ modus=kniend?"Knie":"Normal";
  if(ready&&(Math.hypot(l.x-oben.l.x,l.y-oben.l.y)>oben.w*.35||Math.hypot(r.x-oben.r.x,r.y-oben.r.y)>oben.w*.35))return neu("Hände auf dem Boden lassen!");
  if(!ready||down){
   if(q>1.15){
    if(++treffer<4)return;
-   if(down&&performance.now()-oben.t>600){n++;$("n").textContent=n;feier()}
+   if(down&&performance.now()-oben.t>600){n++;if(modus==="Knie")kn++;else nor++;$("n").textContent=n;$("mod").textContent="Knie: "+kn+" · Normal: "+nor;feier()}
    oben={l,r,q,sy,w:breite,t:performance.now()};ready=true;down=false;treffer=0;sag("Runter!");
   }else{treffer=0;if(!ready)sag("Arme strecken, Hände auf den Boden.")}
  }else if(q<oben.q*.65&&sy-oben.sy>oben.w*.35){
